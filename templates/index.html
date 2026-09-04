@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WasteWise &mdash; E-Waste Valuation Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="trace-bg" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="none">
+    <path d="M0,120 L280,120 L340,180 L780,180 L820,220 L1440,220" class="trace"/>
+    <path d="M0,420 L180,420 L220,380 L560,380 L620,320 L1440,320" class="trace"/>
+    <path d="M0,700 L360,700 L400,660 L900,660 L950,610 L1440,610" class="trace"/>
+    <circle cx="340" cy="180" r="4" class="pad"/>
+    <circle cx="780" cy="180" r="4" class="pad"/>
+    <circle cx="220" cy="380" r="4" class="pad"/>
+    <circle cx="620" cy="320" r="4" class="pad"/>
+    <circle cx="400" cy="660" r="4" class="pad"/>
+    <circle cx="950" cy="610" r="4" class="pad"/>
+  </svg>
+</div>
+
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">WasteWise</span>
+  </div>
+  <p class="brand-tag">e-waste valuation engine</p>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>What's your old electronics<br>actually worth?</h1>
+      <p class="hero-sub">
+        Every discarded device is either a working resale asset or a source of
+        recoverable copper, aluminium and trace gold. This tool blends both
+        economics &mdash; trained on <span class="mono">{{ "{:,}".format(6000) }}</span>
+        simulated device records &mdash; to estimate a fair value in seconds.
+      </p>
+    </div>
+
+    <div class="calculator" id="calculator">
+      <form id="predict-form" class="calc-form">
+
+        <div class="field">
+          <label for="category">Device category</label>
+          <select id="category" name="category" required>
+            {% for c in categories %}
+            <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="brand_tier">Brand tier</label>
+            <select id="brand_tier" name="brand_tier" required>
+              {% for b in brand_tiers %}
+              <option value="{{ b }}">{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="condition">Condition</label>
+            <select id="condition" name="condition" required>
+              {% for c in conditions %}
+              <option value="{{ c }}">{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="original_price_inr">Original price <span class="unit">(&#8377;)</span></label>
+            <input type="number" id="original_price_inr" name="original_price_inr" min="0" step="100" value="45000" required>
+          </div>
+          <div class="field">
+            <label for="age_years">Age <span class="unit">(years)</span></label>
+            <input type="number" id="age_years" name="age_years" min="0" max="30" step="0.1" value="2.5" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="weight_kg">Weight <span class="unit">(kg)</span></label>
+            <input type="number" id="weight_kg" name="weight_kg" min="0.05" step="0.05" value="1.8" required>
+          </div>
+          <div class="field" id="ram-field">
+            <label for="ram_gb">RAM <span class="unit">(GB)</span></label>
+            <select id="ram_gb" name="ram_gb">
+              <option value="0">&mdash;</option>
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="6">6</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+              <option value="32">32</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row" id="storage-row">
+          <div class="field">
+            <label for="storage_gb">Storage <span class="unit">(GB)</span></label>
+            <select id="storage_gb" name="storage_gb">
+              <option value="0">&mdash;</option>
+              <option value="32">32</option>
+              <option value="64">64</option>
+              <option value="128" selected>128</option>
+              <option value="256">256</option>
+              <option value="512">512</option>
+              <option value="1024">1024</option>
+            </select>
+          </div>
+          <div class="field toggles">
+            <label class="check">
+              <input type="checkbox" id="has_original_box" name="has_original_box">
+              Original box
+            </label>
+            <label class="check">
+              <input type="checkbox" id="has_charger" name="has_charger" checked>
+              Charger / cable included
+            </label>
+            <label class="check">
+              <input type="checkbox" id="screen_damage" name="screen_damage">
+              Screen / display damage
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-label">Estimate value</span>
+        </button>
+      </form>
+
+      <div class="readout" id="readout">
+        <p class="readout-label">Estimated value</p>
+        <p class="readout-value" id="readout-value">&#8377;&nbsp;&mdash;</p>
+        <p class="readout-range" id="readout-range">Fill the form and estimate to see a result</p>
+        <div class="readout-bar-track">
+          <div class="readout-bar-fill" id="readout-bar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how-it-works">
+    <h2 class="reveal">How the estimate is built</h2>
+    <div class="how-grid">
+      <div class="how-card reveal">
+        <p class="how-num">01</p>
+        <h3>Resale value</h3>
+        <p>Depreciates the original price using device age, condition and specs &mdash; the price a working device could still fetch.</p>
+      </div>
+      <div class="how-card reveal">
+        <p class="how-num">02</p>
+        <h3>Material recovery floor</h3>
+        <p>Every device has a scrap value from recoverable copper, aluminium, steel and PCB gold, scaled by weight &mdash; the value even a dead device holds.</p>
+      </div>
+      <div class="how-card reveal">
+        <p class="how-num">03</p>
+        <h3>Random Forest model</h3>
+        <p>A regression model trained on both signals picks up the real, non-linear relationship between age, condition and value.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="model-stats">
+    <h2 class="reveal">Model performance</h2>
+    <div class="stats-strip">
+      <div class="stat reveal">
+        <p class="stat-value mono" data-count-to="{{ (metrics.results[metrics.best_model].R2 * 100) | round(1) }}" data-count-suffix="%">0%</p>
+        <p class="stat-label">R&sup2; score</p>
+      </div>
+      <div class="stat reveal">
+        <p class="stat-value mono" data-count-to="{{ metrics.results[metrics.best_model].MAE_inr | round(0) | int }}" data-count-prefix="&#8377;">&#8377;0</p>
+        <p class="stat-label">Mean absolute error</p>
+      </div>
+      <div class="stat reveal">
+        <p class="stat-value mono">{{ metrics.best_model }}</p>
+        <p class="stat-label">Best model</p>
+      </div>
+      <div class="stat reveal">
+        <p class="stat-value mono" data-count-to="6000">0</p>
+        <p class="stat-label">Training records</p>
+      </div>
+    </div>
+
+    <div class="importance">
+      <p class="importance-label">What drives the valuation most</p>
+      <div class="importance-bars" id="importance-bars">
+        {% for feature, score in feature_importance.items() %}
+        <div class="imp-row">
+          <span class="imp-name">{{ feature.replace('_', ' ') }}</span>
+          <div class="imp-track"><div class="imp-fill" data-width="{{ (score * 100 / (feature_importance.values() | max)) | round(1) }}"></div></div>
+          <span class="imp-pct mono">{{ (score * 100) | round(1) }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>WasteWise &mdash; a B.E. CSE mini-project. Synthetic training data modelling real depreciation &amp; scrap-material economics.</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
