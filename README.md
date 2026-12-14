@@ -179,3 +179,4 @@ Response:
    the model performance stats (R² 0.96) and feature importance chart.
 4. **Close** — mention the future scope (real data, image-based condition
    detection, carbon impact).
+"# ewaste_project" 
