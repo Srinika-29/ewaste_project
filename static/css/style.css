@@ -259,6 +259,20 @@ select:focus, input:focus {
   animation: focusPing .5s ease-out;
 }
 
+/* Native <option> popups don't inherit the select's dark theme automatically —
+   without this, options render on the browser's default white background
+   with light (--ink) text, making them nearly unreadable. */
+select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+select option:checked,
+select option:hover,
+select option:focus {
+  background: var(--teal-deep);
+  color: #06110C;
+}
+
 .toggles {
   justify-content: center;
   gap: 8px;
